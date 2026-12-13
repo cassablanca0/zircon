@@ -21,7 +21,8 @@ base {
 	archivesName = "zircon"
 }
 
-version = "${project.version}+${mcVersion}"
+def rawVersion = project.version.toString()
+version = "${rawVersion}+${mcVersion}"
 
 repositories {
 }
