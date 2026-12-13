@@ -34,5 +34,5 @@ Measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, 
 Zircon is still in its early stages. Performance improvements have not yet been independently benchmarked, and results may vary depending on the workload.
 
 More optimizations are planned.
-Github: https://github.com/cassablanca0/zircon
+Modrinth: https://modrinth.com/mod/zircon-cassablanca00
 Discord: cassablanca0_
