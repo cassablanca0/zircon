@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "zircon",
+	"version": "${version}",
+	"name": "Zircon",
+	"description": "Lightweight network packet processing optimization mod.",
+	"authors": [
+		"CassaBlanca0"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/zircon/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"net.zircon.Zircon"
+		]
+	},
+	"mixins": [
+		"zircon.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "${minecraft_dependency}",
+		"java": ">=21"
+	}
+}

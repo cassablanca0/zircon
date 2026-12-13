@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "net.zircon.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"StringEncodingMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
