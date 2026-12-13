@@ -1,38 +1,25 @@
-![Zircon](https://cdn.modrinth.com/data/xffZgMU2/images/c8e46535607a5f9a565635f8eec3ce87a33565f2.png)
-
 # Zircon
 
-Zircon is a lightweight Fabric performance mod focused on reducing temporary object allocations and stream wrapper overhead during Minecraft network packet serialization and deserialization.
+![Zircon](https://cdn.modrinth.com/data/xffZgMU2/images/c8e46535607a5f9a565635f8eec3ce87a33565f2.png)
 
-## Optimizations
-- **Direct NBT Packet Stream I/O:** Replaces vanilla `ByteBufOutputStream`, `ByteBufInputStream`, and `DataOutputStream` wrappers in `PacketByteBuf` (`FriendlyByteBuf` on 26.2) `writeNbt` and `readNbt` with `ThreadLocal`-reused `DataOutput` / `DataInput` implementations backed directly by Netty `ByteBuf`, including zero-allocation ASCII `writeUTF` / `readUTF` fast paths.
-- **Allocation-Free BitSet & `long[]` Packet Helpers:** Writes `BitSet` and fixed-size `BitSet` packet fields directly to Netty `ByteBuf` without allocating intermediate `long[]` or `byte[]` copies, decodes small fixed `BitSet` values (`<= 64` bits) without `byte[]` allocations, and pre-ensures buffer capacity for `long[]` writes.
-- **Conflict-Aware Mixin Loading:** Uses `ZirconMixinPlugin` (`IMixinConfigPlugin`) to selectively disable individual Mixins when a known conflicting mod is present.
+Zircon is a lightweight Fabric performance mod focused on reducing unnecessary allocations and repeated work during Minecraft network packet processing.
 
-## Benchmarks
-
-Measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, Minecraft 1.21.1):
-
-| Operation | Vanilla | Zircon | Allocation Reduction |
-|---|---|---|---|
-| `writeNbt` (compound + list + array) | `1134.0 ns/op` (`160 B/op`) | `1018.2 ns/op` (`~0 B/op`) | **~100% fewer allocations** |
-| `readNbt` (compound + list + array) | `736.7 ns/op` (`4048 B/op`) | `936.3 ns/op` (`4016 B/op`) | `-32 B/op` (stream wrapper removed; `NbtCompound` objects still allocated) |
-| `writeBitSet` (128-bit) | `13.2 ns/op` (`32 B/op`) | `15.6 ns/op` (`~0 B/op`) | **~100% fewer allocations** |
-| `writeFixedBitSet` (24-bit) | `17.7 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | **2.4x faster, ~100% fewer allocations** |
+## What It Does
+- **Direct NBT Packet Stream I/O:** Replaces vanilla `ByteBufOutputStream` / `ByteBufInputStream` and `DataOutputStream` wrappers in `PacketByteBuf.writeNbt` and `PacketByteBuf.readNbt` with `ThreadLocal`-reused `DataOutput` / `DataInput` implementations backed directly by Netty `ByteBuf`, including zero-allocation ASCII `writeUTF` / `readUTF` fast paths.
+- **Conflict-Aware Mixin Loading:** Uses `ZirconMixinPlugin` to safely disable individual Mixins when a known conflicting mod is present.
 
 ## Compatibility
-- Preserves vanilla wire format, validation exceptions, and gameplay behavior.
-- Designed to complement **Krypton**: avoids modifying Netty pipeline handlers, compression, encryption, `VarInts`, or `StringEncoding`.
-- Works on both client and server (`environment: *`).
+- Designed to complement **Krypton** without overlapping its Netty pipeline, compression, encryption, `VarInts`, or `StringEncoding` optimizations.
+- Preserves vanilla protocol format and gameplay behavior.
 
-## Supported Versions & Requirements
-- **1.21.x JAR (`Zircon-1.21.x-1.0.0.jar`):** Minecraft `1.21` – `1.21.11`, Fabric Loader `>=0.16.0`, Java `21+`
-- **26.2 JAR (`Zircon-26.2-1.0.0.jar`):** Minecraft `26.2`, Fabric Loader `>=0.20.1`, Java `25+`
-
+## Requirements
+- Minecraft `1.21.1`
+- Fabric Loader `>=0.20.1`
+- Java `21`
 
 ### Notes
 Zircon is still in its early stages. Performance improvements have not yet been independently benchmarked, and results may vary depending on the workload.
 
 More optimizations are planned.
-Modrinth: https://modrinth.com/mod/zircon-cassablanca00
+Github: https://github.com/cassablanca0/zircon
 Discord: cassablanca0_

@@ -67,6 +67,15 @@ sourceSets {
 			java.srcDir versionTestJavaDir
 		}
 	}
+	jmh {
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+dependencies {
+	jmhImplementation "org.openjdk.jmh:jmh-core:1.37"
+	jmhAnnotationProcessor "org.openjdk.jmh:jmh-generator-annprocess:1.37"
 }
 
 processResources {
@@ -98,6 +107,14 @@ java {
 
 test {
 	useJUnitPlatform()
+}
+
+tasks.register("benchmark", JavaExec) {
+	group = "verification"
+	description = "Runs JMH microbenchmarks comparing Vanilla vs Zircon."
+	classpath = sourceSets.jmh.runtimeClasspath
+	mainClass = "org.openjdk.jmh.Main"
+	args = ["-prof", "gc", "-rf", "text"]
 }
 
 jar {

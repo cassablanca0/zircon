@@ -1,0 +1,38 @@
+Benchmark                                                   Mode  Cnt     Score      Error   Units
+ZirconBenchmark.vanillaReadNbt                              avgt    5   736,673 ±   52,468   ns/op
+ZirconBenchmark.vanillaReadNbt:gc.alloc.rate                avgt    5  5240,548 ±  365,502  MB/sec
+ZirconBenchmark.vanillaReadNbt:gc.alloc.rate.norm           avgt    5  4048,005 ±    0,001    B/op
+ZirconBenchmark.vanillaReadNbt:gc.count                     avgt    5    84,000             counts
+ZirconBenchmark.vanillaReadNbt:gc.time                      avgt    5    47,000                 ms
+ZirconBenchmark.vanillaWriteBitSet                          avgt    5    13,239 ±    1,523   ns/op
+ZirconBenchmark.vanillaWriteBitSet:gc.alloc.rate            avgt    5  2306,099 ±  264,844  MB/sec
+ZirconBenchmark.vanillaWriteBitSet:gc.alloc.rate.norm       avgt    5    32,000 ±    0,001    B/op
+ZirconBenchmark.vanillaWriteBitSet:gc.count                 avgt    5    40,000             counts
+ZirconBenchmark.vanillaWriteBitSet:gc.time                  avgt    5    21,000                 ms
+ZirconBenchmark.vanillaWriteFixedBitSet                     avgt    5    17,730 ±    2,080   ns/op
+ZirconBenchmark.vanillaWriteFixedBitSet:gc.alloc.rate       avgt    5  2583,140 ±  297,226  MB/sec
+ZirconBenchmark.vanillaWriteFixedBitSet:gc.alloc.rate.norm  avgt    5    48,000 ±    0,001    B/op
+ZirconBenchmark.vanillaWriteFixedBitSet:gc.count            avgt    5    46,000             counts
+ZirconBenchmark.vanillaWriteFixedBitSet:gc.time             avgt    5    25,000                 ms
+ZirconBenchmark.vanillaWriteNbt                             avgt    5  1134,028 ±  518,268   ns/op
+ZirconBenchmark.vanillaWriteNbt:gc.alloc.rate               avgt    5   135,961 ±   58,206  MB/sec
+ZirconBenchmark.vanillaWriteNbt:gc.alloc.rate.norm          avgt    5   160,008 ±    0,004    B/op
+ZirconBenchmark.vanillaWriteNbt:gc.count                    avgt    5    20,000             counts
+ZirconBenchmark.vanillaWriteNbt:gc.time                     avgt    5    12,000                 ms
+ZirconBenchmark.zirconReadNbt                               avgt    5   936,306 ±   58,564   ns/op
+ZirconBenchmark.zirconReadNbt:gc.alloc.rate                 avgt    5  4090,430 ±  257,563  MB/sec
+ZirconBenchmark.zirconReadNbt:gc.alloc.rate.norm            avgt    5  4016,007 ±    0,001    B/op
+ZirconBenchmark.zirconReadNbt:gc.count                      avgt    5    79,000             counts
+ZirconBenchmark.zirconReadNbt:gc.time                       avgt    5    40,000                 ms
+ZirconBenchmark.zirconWriteBitSet                           avgt    5    15,613 ±    1,175   ns/op
+ZirconBenchmark.zirconWriteBitSet:gc.alloc.rate             avgt    5     0,007 ±    0,001  MB/sec
+ZirconBenchmark.zirconWriteBitSet:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁴               B/op
+ZirconBenchmark.zirconWriteBitSet:gc.count                  avgt    5       ≈ 0             counts
+ZirconBenchmark.zirconWriteFixedBitSet                      avgt    5     7,483 ±    0,960   ns/op
+ZirconBenchmark.zirconWriteFixedBitSet:gc.alloc.rate        avgt    5     0,007 ±    0,001  MB/sec
+ZirconBenchmark.zirconWriteFixedBitSet:gc.alloc.rate.norm   avgt    5    ≈ 10⁻⁴               B/op
+ZirconBenchmark.zirconWriteFixedBitSet:gc.count             avgt    5       ≈ 0             counts
+ZirconBenchmark.zirconWriteNbt                              avgt    5  1018,180 ± 1055,025   ns/op
+ZirconBenchmark.zirconWriteNbt:gc.alloc.rate                avgt    5     0,007 ±    0,001  MB/sec
+ZirconBenchmark.zirconWriteNbt:gc.alloc.rate.norm           avgt    5     0,007 ±    0,007    B/op
+ZirconBenchmark.zirconWriteNbt:gc.count                     avgt    5       ≈ 0             counts
