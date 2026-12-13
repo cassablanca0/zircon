@@ -1,8 +1,9 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-def targetMc = providers.gradleProperty("target_mc").getOrElse("1.21.1")
+def targetMc = providers.gradleProperty("target_mc").getOrElse("1.21.x")
 def versionPropsFile = file("versions/${targetMc}.properties")
 if (!versionPropsFile.exists()) {
 	throw new GradleException("Missing version config: ${versionPropsFile}")
@@ -15,60 +16,88 @@ def mcVersion = mcProps.getProperty("minecraft_version")
 def mcDependency = mcProps.getProperty("minecraft_dependency")
 def yarnMappings = mcProps.getProperty("yarn_mappings")
 def loaderVersion = mcProps.getProperty("loader_version")
+def loaderDependency = mcProps.getProperty("loader_dependency", ">=${loaderVersion}")
 def fabricApiVersion = mcProps.getProperty("fabric_api_version")
+def javaVersion = mcProps.getProperty("java_version", "21").toInteger()
+def isUnobfuscated = mcProps.getProperty("unobfuscated", "false").toBoolean()
+def jarMcLabel = mcProps.getProperty("jar_mc_label", mcVersion)
+def sourceVersionDir = mcProps.getProperty("source_version_dir", mcVersion)
+
+apply plugin: isUnobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
 
 base {
 	archivesName = "zircon"
 }
 
 def rawVersion = project.version.toString()
-version = "${rawVersion}+${mcVersion}"
+version = "${rawVersion}+${jarMcLabel}"
 
 repositories {
+	mavenCentral()
 }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${mcVersion}"
-	mappings "net.fabricmc:yarn:${yarnMappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	if (!isUnobfuscated) {
+		mappings "net.fabricmc:yarn:${yarnMappings}:v2"
+	}
+	def modDepConfig = isUnobfuscated ? "implementation" : "modImplementation"
+	add(modDepConfig, "net.fabricmc:fabric-loader:${loaderVersion}")
+	add(modDepConfig, "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}")
+
+	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+	testImplementation "net.fabricmc:fabric-loader-junit:${loaderVersion}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 sourceSets {
 	main {
-		def versionJavaDir = file("versions/${mcVersion}/src/main/java")
+		def versionJavaDir = file("versions/${sourceVersionDir}/src/main/java")
 		if (versionJavaDir.exists()) {
 			java.srcDir versionJavaDir
 		}
-		def versionResDir = file("versions/${mcVersion}/src/main/resources")
+		def versionResDir = file("versions/${sourceVersionDir}/src/main/resources")
 		if (versionResDir.exists()) {
 			resources.srcDir versionResDir
+		}
+	}
+	test {
+		def versionTestJavaDir = file("versions/${sourceVersionDir}/src/test/java")
+		if (versionTestJavaDir.exists()) {
+			java.srcDir versionTestJavaDir
 		}
 	}
 }
 
 processResources {
 	def modVersion = project.version.toString()
+	def javaVerStr = javaVersion.toString()
 	inputs.property "version", modVersion
 	inputs.property "minecraft_dependency", mcDependency
-	inputs.property "loader_version", loaderVersion
+	inputs.property "loader_version", loaderDependency
+	inputs.property "java_version", javaVerStr
 
 	filesMatching("fabric.mod.json") {
 		expand(
 			"version": modVersion,
 			"minecraft_dependency": mcDependency,
-			"loader_version": loaderVersion
+			"loader_version": loaderDependency,
+			"java_version": javaVerStr
 		)
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = javaVersion
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.toVersion(javaVersion)
+	targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+test {
+	useJUnitPlatform()
 }
 
 jar {
@@ -78,8 +107,14 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_${projectName}" }
 	}
+
+	if (isUnobfuscated) {
+		archiveFileName = "Zircon-${jarMcLabel}-${rawVersion}.jar"
+	}
 }
 
-remapJar {
-	archiveFileName = "Zircon-${mcVersion}-${providers.gradleProperty('version').get()}.jar"
+if (!isUnobfuscated) {
+	remapJar {
+		archiveFileName = "Zircon-${jarMcLabel}-${rawVersion}.jar"
+	}
 }

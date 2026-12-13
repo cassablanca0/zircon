@@ -1,9 +1,11 @@
 {
 	"required": true,
 	"package": "net.zircon.mixin",
+	"plugin": "net.zircon.mixin.ZirconMixinPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"StringEncodingMixin"
+		"PacketByteBufNbtMixin",
+		"PacketByteBufCodecMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

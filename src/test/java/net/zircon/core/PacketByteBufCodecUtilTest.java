@@ -1,0 +1,82 @@
+package net.zircon.core;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.EncoderException;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.BitSet;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class PacketByteBufCodecUtilTest {
+	@Test
+	void writeBitSetMatchesToLongArray() {
+		BitSet empty = new BitSet();
+		BitSet singleWord = new BitSet();
+		singleWord.set(0);
+		singleWord.set(17);
+		singleWord.set(63);
+
+		BitSet multiWord = new BitSet();
+		multiWord.set(2);
+		multiWord.set(130);
+		multiWord.set(255);
+
+		for (BitSet bs : new BitSet[]{empty, singleWord, multiWord}) {
+			ByteBuf expected = Unpooled.buffer();
+			ByteBuf actual = Unpooled.buffer();
+			try {
+				long[] words = bs.toLongArray();
+				PacketByteBufCodecUtil.writeLongArray(expected, words);
+				PacketByteBufCodecUtil.writeBitSet(actual, bs);
+				assertEquals(expected, actual);
+			} finally {
+				expected.release();
+				actual.release();
+			}
+		}
+	}
+
+	@Test
+	void fixedBitSetWriteAndReadMatchVanillaByteArray() {
+		int[] sizes = {0, 1, 7, 8, 20, 32, 64, 100};
+		for (int size : sizes) {
+			BitSet bs = new BitSet();
+			if (size > 0) {
+				bs.set(0);
+				if (size > 5) bs.set(5);
+				if (size > 19) bs.set(19);
+				bs.set(size - 1);
+			}
+
+			ByteBuf expected = Unpooled.buffer();
+			ByteBuf actual = Unpooled.buffer();
+			try {
+				int byteCount = (size + 7) >>> 3;
+				expected.writeBytes(Arrays.copyOf(bs.toByteArray(), byteCount));
+				PacketByteBufCodecUtil.writeFixedBitSet(actual, bs, size);
+				assertEquals(expected, actual);
+
+				if (size <= 64) {
+					BitSet decoded = PacketByteBufCodecUtil.readSmallFixedBitSet(actual, size);
+					assertEquals(bs, decoded);
+					assertEquals(0, actual.readableBytes());
+				}
+			} finally {
+				expected.release();
+				actual.release();
+			}
+		}
+
+		BitSet tooBig = new BitSet();
+		tooBig.set(20);
+		ByteBuf buf = Unpooled.buffer();
+		try {
+			assertThrows(EncoderException.class, () -> PacketByteBufCodecUtil.writeFixedBitSet(buf, tooBig, 20));
+		} finally {
+			buf.release();
+		}
+	}
+}
