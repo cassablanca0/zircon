@@ -100,6 +100,27 @@ public final class DirectByteBufDataOutput implements DataOutput {
 	@Override
 	public void writeUTF(String s) throws IOException {
 		int strlen = s.length();
+		if (strlen <= 21845) {
+			int lenPos = buf.writerIndex();
+			buf.writeShort(0);
+			int start = buf.writerIndex();
+			for (int i = 0; i < strlen; i++) {
+				char c = s.charAt(i);
+				if (c >= 0x0001 && c <= 0x007F) {
+					buf.writeByte(c);
+				} else if (c > 0x07FF) {
+					buf.writeByte(0xE0 | ((c >> 12) & 0x0F));
+					buf.writeByte(0x80 | ((c >> 6) & 0x3F));
+					buf.writeByte(0x80 | (c & 0x3F));
+				} else {
+					buf.writeByte(0xC0 | ((c >> 6) & 0x1F));
+					buf.writeByte(0x80 | (c & 0x3F));
+				}
+			}
+			buf.setShort(lenPos, buf.writerIndex() - start);
+			return;
+		}
+
 		int utflen = 0;
 		boolean ascii = true;
 

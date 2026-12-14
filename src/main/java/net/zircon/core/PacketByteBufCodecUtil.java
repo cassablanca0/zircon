@@ -2,13 +2,32 @@ package net.zircon.core;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.EncoderException;
+import sun.misc.Unsafe;
 
+import java.lang.reflect.Field;
 import java.util.BitSet;
 
 /**
  * Allocation-free packet buffer helpers for {@link BitSet} and {@code long[]} serialization.
  */
 public final class PacketByteBufCodecUtil {
+	private static final Unsafe UNSAFE;
+	private static final long BITSET_WORDS_OFFSET;
+
+	static {
+		Unsafe unsafe = null;
+		long offset = -1;
+		try {
+			Field theUnsafe = Unsafe.class.getDeclaredField("theUnsafe");
+			theUnsafe.setAccessible(true);
+			unsafe = (Unsafe) theUnsafe.get(null);
+			offset = unsafe.objectFieldOffset(BitSet.class.getDeclaredField("words"));
+		} catch (Throwable ignored) {
+		}
+		UNSAFE = unsafe;
+		BITSET_WORDS_OFFSET = offset;
+	}
+
 	private PacketByteBufCodecUtil() {
 	}
 
@@ -22,6 +41,16 @@ public final class PacketByteBufCodecUtil {
 		int wordCount = (bitLength + 63) >>> 6;
 		writeVarInt(buf, wordCount);
 		buf.ensureWritable(wordCount << 3);
+
+		if (UNSAFE != null) {
+			long[] words = (long[]) UNSAFE.getObject(bitSet, BITSET_WORDS_OFFSET);
+			if (words != null && words.length >= wordCount) {
+				for (int i = 0; i < wordCount; i++) {
+					buf.writeLong(words[i]);
+				}
+				return;
+			}
+		}
 
 		int currentWord = 0;
 		long word = 0L;

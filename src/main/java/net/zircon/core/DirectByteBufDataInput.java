@@ -143,13 +143,37 @@ public final class DirectByteBufDataInput implements DataInput {
 		checkReadable(utflen);
 
 		int start = buf.readerIndex();
-		int asciiEnd = start;
 		int limit = start + utflen;
-		while (asciiEnd < limit && (buf.getByte(asciiEnd) & 0x80) == 0) {
-			asciiEnd++;
+		boolean ascii;
+
+		if (utflen >= 8) {
+			int pos = start;
+			ascii = true;
+			while (pos + 8 <= limit) {
+				if ((buf.getLong(pos) & 0x8080808080808080L) != 0L) {
+					ascii = false;
+					break;
+				}
+				pos += 8;
+			}
+			if (ascii && pos < limit) {
+				long mask = (1L << ((limit - pos) << 3)) - 1L;
+				ascii = (buf.getLong(limit - 8) & mask & 0x8080808080808080L) == 0L;
+			}
+		} else if (start + 8 <= buf.writerIndex()) {
+			long mask = -1L << ((8 - utflen) << 3);
+			ascii = (buf.getLong(start) & mask & 0x8080808080808080L) == 0L;
+		} else {
+			ascii = true;
+			for (int i = start; i < limit; i++) {
+				if ((buf.getByte(i) & 0x80) != 0) {
+					ascii = false;
+					break;
+				}
+			}
 		}
 
-		if (asciiEnd == limit) {
+		if (ascii) {
 			String result = buf.toString(start, utflen, StandardCharsets.US_ASCII);
 			buf.readerIndex(limit);
 			return result;
