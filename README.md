@@ -31,7 +31,7 @@ Measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, 
 
 
 ### Notes
-Zircon is still in its early stages. Performance improvements have not yet been independently benchmarked, and results may vary depending on the workload.
+Zircon is still in its early stages. all Performance improvements have not yet been independently benchmarked, and results may vary depending on the workload.
 
 More optimizations are planned.
 Modrinth: https://modrinth.com/mod/zircon-cassablanca00
