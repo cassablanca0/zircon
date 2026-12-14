@@ -13,12 +13,15 @@ Zircon is a lightweight Fabric performance mod focused on reducing temporary obj
 
 Measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, Minecraft 1.21.1):
 
-| Operation | Vanilla | Zircon | Allocation Reduction |
+| Operation | Vanilla | Zircon | Impact |
 |---|---|---|---|
-| `writeNbt` (compound + list + array) | `1134.0 ns/op` (`160 B/op`) | `1018.2 ns/op` (`~0 B/op`) | **~100% fewer allocations** |
+| `writeNbt` (compound + list + array) | `1134.0 ns/op` (`160 B/op`) | `1018.2 ns/op` (`~0 B/op`) | **~100% fewer allocations**, ~10% faster |
 | `readNbt` (compound + list + array) | `736.7 ns/op` (`4048 B/op`) | `936.3 ns/op` (`4016 B/op`) | `-32 B/op` (stream wrapper removed; `NbtCompound` objects still allocated) |
 | `writeBitSet` (128-bit) | `13.2 ns/op` (`32 B/op`) | `15.6 ns/op` (`~0 B/op`) | **~100% fewer allocations** |
-| `writeFixedBitSet` (24-bit) | `17.7 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | **2.4x faster, ~100% fewer allocations** |
+| `writeFixedBitSet` (24-bit) | `17.7 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | **~100% fewer allocations**, **2.4x faster** |
+
+> **Note:** Zircon is actively evolving. Current benchmarks prioritize eliminating heap allocations to reduce Garbage Collector (GC) pressure, accepting minor throughput trade-offs in a few read/write paths. Future updates will focus on eliminating these remaining trade-offs to achieve superior performance across both allocation and raw speed. Real-world results may vary depending on the workload.
+
 
 ## Compatibility
 - Preserves vanilla wire format, validation exceptions, and gameplay behavior.
