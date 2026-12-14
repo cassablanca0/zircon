@@ -22,6 +22,26 @@ Measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, 
 
 > **Note:** Zircon is actively evolving. Current benchmarks prioritize eliminating heap allocations to reduce Garbage Collector (GC) pressure, accepting minor throughput trade-offs in a few read/write paths. Future updates will focus on eliminating these remaining trade-offs to achieve superior performance across both allocation and raw speed. Real-world results may vary depending on the workload.
 
+<details>
+<summary><b>For Nerds (1.1.0 Beta Benchmarks)</b></summary>
+
+<br>
+
+Comparison of the **1.1.0 Beta** build against Vanilla and **1.0.1**, measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, Minecraft 1.21.1):
+
+| Operation | Vanilla | Zircon 1.0.1 | Zircon 1.1.0 Beta | Allocation & Speed Impact (1.1.0 Beta) |
+|---|---|---|---|---|
+| `writeNbt` (compound + list + array) | `1123.2 ns/op` (`160 B/op`) | `1018.2 ns/op` (`~0 B/op`) | `774.6 ns/op` (`~0 B/op`) | **~100% fewer allocations, 1.45x faster than vanilla** |
+| `readNbt` (compound + list + array) | `824.0 ns/op` (`4048 B/op`) | `936.3 ns/op` (`4016 B/op`) | `817.9 ns/op` (`4016 B/op`) | `-32 B/op` (stream wrapper removed; `NbtCompound` objects still allocated) |
+| `writeBitSet` (128-bit) | `14.0 ns/op` (`32 B/op`) | `15.6 ns/op` (`~0 B/op`) | `5.4 ns/op` (`~0 B/op`) | **~100% fewer allocations, 2.6x faster than vanilla** |
+| `writeFixedBitSet` (24-bit) | `18.6 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | `7.6 ns/op` (`~0 B/op`) | **~100% fewer allocations, 2.4x faster than vanilla** |
+
+*Note: 1.1.0 is currently a beta release; results reflect this beta build and may change before the stable 1.1.0 release.*
+
+
+</details>
+
+
 
 ## Compatibility
 - Preserves vanilla wire format, validation exceptions, and gameplay behavior.
