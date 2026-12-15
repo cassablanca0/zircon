@@ -28,7 +28,6 @@ Comparison of the **1.1.0 Beta** build against Vanilla and **1.0.1**, measured w
 | `writeFixedBitSet` (24-bit) | `18.6 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | `7.6 ns/op` (`~0 B/op`) | **~100% fewer allocations, 2.4x faster than vanilla** |
 *Note: 1.1.0 is currently a beta release; results reflect this beta build and may change before the stable 1.1.0 release.*
 </details>
-![Zircon](https://cdn.modrinth.com/data/xffZgMU2/images/c8e46535607a5f9a565635f8eec3ce87a33565f2.png)
 
 Zircon is a lightweight Fabric performance mod focused on reducing unnecessary allocations and repeated work during Minecraft network packet processing.
 
