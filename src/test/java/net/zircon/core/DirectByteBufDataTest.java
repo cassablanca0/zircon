@@ -78,6 +78,33 @@ final class DirectByteBufDataTest {
 	}
 
 	@Test
+	void maximumLengthUtfMatchesJdkStreams() throws IOException {
+		String[] samples = {
+			"a".repeat(65535),
+			"\u20AC".repeat(21845)
+		};
+
+		for (String sample : samples) {
+			ByteBuf expected = Unpooled.buffer();
+			ByteBuf actual = Unpooled.buffer();
+			try {
+				try (DataOutputStream jdkOut = new DataOutputStream(new ByteBufOutputStream(expected))) {
+					jdkOut.writeUTF(sample);
+				}
+				DirectByteBufDataOutput directOut = new DirectByteBufDataOutput();
+				directOut.reset(actual);
+				directOut.writeUTF(sample);
+				directOut.reset(null);
+
+				assertEquals(expected, actual);
+			} finally {
+				expected.release();
+				actual.release();
+			}
+		}
+	}
+
+	@Test
 	void supportsReentrantSwap() throws IOException {
 		ByteBuf outer = Unpooled.buffer();
 		ByteBuf inner = Unpooled.buffer();

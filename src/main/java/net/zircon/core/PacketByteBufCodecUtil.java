@@ -2,32 +2,13 @@ package net.zircon.core;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.EncoderException;
-import sun.misc.Unsafe;
 
-import java.lang.reflect.Field;
 import java.util.BitSet;
 
 /**
  * Allocation-free packet buffer helpers for {@link BitSet} and {@code long[]} serialization.
  */
 public final class PacketByteBufCodecUtil {
-	private static final Unsafe UNSAFE;
-	private static final long BITSET_WORDS_OFFSET;
-
-	static {
-		Unsafe unsafe = null;
-		long offset = -1;
-		try {
-			Field theUnsafe = Unsafe.class.getDeclaredField("theUnsafe");
-			theUnsafe.setAccessible(true);
-			unsafe = (Unsafe) theUnsafe.get(null);
-			offset = unsafe.objectFieldOffset(BitSet.class.getDeclaredField("words"));
-		} catch (Throwable ignored) {
-		}
-		UNSAFE = unsafe;
-		BITSET_WORDS_OFFSET = offset;
-	}
-
 	private PacketByteBufCodecUtil() {
 	}
 
@@ -41,16 +22,6 @@ public final class PacketByteBufCodecUtil {
 		int wordCount = (bitLength + 63) >>> 6;
 		writeVarInt(buf, wordCount);
 		buf.ensureWritable(wordCount << 3);
-
-		if (UNSAFE != null) {
-			long[] words = (long[]) UNSAFE.getObject(bitSet, BITSET_WORDS_OFFSET);
-			if (words != null && words.length >= wordCount) {
-				for (int i = 0; i < wordCount; i++) {
-					buf.writeLong(words[i]);
-				}
-				return;
-			}
-		}
 
 		int currentWord = 0;
 		long word = 0L;
@@ -77,13 +48,26 @@ public final class PacketByteBufCodecUtil {
 		buf.ensureWritable(byteCount);
 
 		if (byteCount <= 8) {
-			long word = 0L;
-			for (int bit = bitSet.nextSetBit(0); bit >= 0; bit = bitSet.nextSetBit(bit + 1)) {
-				word |= 1L << bit;
-			}
-			for (int i = 0; i < byteCount; i++) {
-				buf.writeByte((int) word);
-				word >>>= 8;
+			long word = firstWord(bitSet);
+			switch (byteCount) {
+				case 1 -> buf.writeByte((int) word);
+				case 2 -> buf.writeShortLE((int) word);
+				case 3 -> buf.writeMediumLE((int) word);
+				case 4 -> buf.writeIntLE((int) word);
+				case 5 -> {
+					buf.writeIntLE((int) word);
+					buf.writeByte((int) (word >>> 32));
+				}
+				case 6 -> {
+					buf.writeIntLE((int) word);
+					buf.writeShortLE((int) (word >>> 32));
+				}
+				case 7 -> {
+					buf.writeIntLE((int) word);
+					buf.writeMediumLE((int) (word >>> 32));
+				}
+				case 8 -> buf.writeLongLE(word);
+				default -> throw new AssertionError(byteCount);
 			}
 			return;
 		}
@@ -98,6 +82,14 @@ public final class PacketByteBufCodecUtil {
 			}
 			buf.writeByte(b);
 		}
+	}
+
+	private static long firstWord(BitSet bitSet) {
+		long word = 0L;
+		for (int bit = bitSet.nextSetBit(0); bit >= 0; bit = bitSet.nextSetBit(bit + 1)) {
+			word |= 1L << bit;
+		}
+		return word;
 	}
 
 	public static BitSet readSmallFixedBitSet(ByteBuf buf, int size) {
