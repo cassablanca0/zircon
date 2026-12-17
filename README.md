@@ -2,60 +2,41 @@
 
 # Zircon
 
-Zircon is a lightweight Fabric performance mod focused on reducing temporary object allocations and stream wrapper overhead during Minecraft network packet serialization and deserialization.
+Zircon is a lightweight Fabric performance mod that reduces avoidable temporary allocations and stream-wrapper overhead in selected Minecraft packet serialization paths.
 
 ## Optimizations
-- **Direct NBT Packet Stream I/O:** Replaces vanilla `ByteBufOutputStream`, `ByteBufInputStream`, and `DataOutputStream` wrappers in `PacketByteBuf` (`FriendlyByteBuf` on 26.2) `writeNbt` and `readNbt` with `ThreadLocal`-reused `DataOutput` / `DataInput` implementations backed directly by Netty `ByteBuf`, including zero-allocation ASCII `writeUTF` / `readUTF` fast paths.
-- **Allocation-Free BitSet & `long[]` Packet Helpers:** Writes `BitSet` and fixed-size `BitSet` packet fields directly to Netty `ByteBuf` without allocating intermediate `long[]` or `byte[]` copies, decodes small fixed `BitSet` values (`<= 64` bits) without `byte[]` allocations, and pre-ensures buffer capacity for `long[]` writes.
-- **Conflict-Aware Mixin Loading:** Uses `ZirconMixinPlugin` (`IMixinConfigPlugin`) to selectively disable individual Mixins when a known conflicting mod is present.
+
+- **Direct NBT packet I/O:** Replaces stream wrappers used by `PacketByteBuf` (`FriendlyByteBuf` on Minecraft 26.2) for NBT reads and writes with reusable `DataInput` / `DataOutput` implementations backed directly by Netty `ByteBuf`. The ASCII `writeUTF` path writes directly to the buffer; the ASCII `readUTF` path avoids intermediate byte and character arrays, though the returned `String` is still allocated.
+- **Direct BitSet and `long[]` serialization:** Writes BitSet and fixed-size BitSet fields directly to Netty `ByteBuf`, avoiding intermediate `long[]` or `byte[]` copies. Small fixed BitSets (up to 64 bits) can also be decoded without an intermediate byte array. Long-array writes reserve buffer capacity before writing.
+- **Conflict-aware mixin loading:** Uses `ZirconMixinPlugin` to selectively disable individual mixins when a known conflicting mod is present.
 
 ## Benchmarks
 
-Measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, Minecraft 1.21.1):
+Measured with JMH 1.37 and `-prof gc` on an **Intel Core i3-12100F**, JDK 26.0.1, Minecraft 1.21.1. Vanilla and Zircon 1.1.0 results below were measured in the same run using 3 forks, 5 warmup iterations, and 10 measurement iterations (1 second each).
 
-| Operation | Vanilla | Zircon | Impact |
-|---|---|---|---|
-| `writeNbt` (compound + list + array) | `1134.0 ns/op` (`160 B/op`) | `1018.2 ns/op` (`~0 B/op`) | **~100% fewer allocations**, ~10% faster |
-| `readNbt` (compound + list + array) | `736.7 ns/op` (`4048 B/op`) | `936.3 ns/op` (`4016 B/op`) | `-32 B/op` (stream wrapper removed; `NbtCompound` objects still allocated) |
-| `writeBitSet` (128-bit) | `13.2 ns/op` (`32 B/op`) | `15.6 ns/op` (`~0 B/op`) | **~100% fewer allocations** |
-| `writeFixedBitSet` (24-bit) | `17.7 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | **~100% fewer allocations**, **2.4x faster** |
+| Operation | Vanilla | Zircon 1.1.0 | Impact |
+|---|---:|---:|---|
+| `writeNbt` (compound + list + array) | `1024.9 ns/op` (`160 B/op`) | `785.1 ns/op` (`~0 B/op`) | **~100% fewer measured allocations; 23.4% lower latency** |
+| `readNbt` (compound + list + array) | `742.1 ns/op` (`4048 B/op`) | `780.0 ns/op` (`4016 B/op`) | `32 B/op` fewer allocations; measured latency was 5.1% higher, but the result is inconclusive within measurement uncertainty |
+| `writeBitSet` (128-bit) | `12.80 ns/op` (`32 B/op`) | `15.24 ns/op` (`~0 B/op`) | **~100% fewer measured allocations**; measured latency was 19.0% higher |
+| `writeFixedBitSet` (24-bit) | `17.01 ns/op` (`48 B/op`) | `6.62 ns/op` (`~0 B/op`) | **~100% fewer measured allocations; 61.1% lower latency** |
 
-> **Note:** Zircon is actively evolving. Results may vary depending on the workload.
-
-<details>
-<summary><b>For Nerds (1.1.0 Beta Benchmarks)</b></summary>
-
-<br>
-
-Comparison of the **1.1.0 Beta** build against Vanilla and **1.0.1**, measured with JMH 1.37 (`-prof gc`) on an **Intel Core i3-12100F** (JDK 26.0.1, Minecraft 1.21.1):
-
-| Operation | Vanilla | Zircon 1.0.1 | Zircon 1.1.0 Beta | Allocation & Speed Impact (1.1.0 Beta) |
-|---|---|---|---|---|
-| `writeNbt` (compound + list + array) | `1123.2 ns/op` (`160 B/op`) | `1018.2 ns/op` (`~0 B/op`) | `774.6 ns/op` (`~0 B/op`) | **~100% fewer allocations, 1.45x faster than vanilla** |
-| `readNbt` (compound + list + array) | `824.0 ns/op` (`4048 B/op`) | `936.3 ns/op` (`4016 B/op`) | `817.9 ns/op` (`4016 B/op`) | `-32 B/op` (stream wrapper removed; `NbtCompound` objects still allocated) |
-| `writeBitSet` (128-bit) | `14.0 ns/op` (`32 B/op`) | `15.6 ns/op` (`~0 B/op`) | `5.4 ns/op` (`~0 B/op`) | **~100% fewer allocations, 2.6x faster than vanilla** |
-| `writeFixedBitSet` (24-bit) | `18.6 ns/op` (`48 B/op`) | `7.5 ns/op` (`~0 B/op`) | `7.6 ns/op` (`~0 B/op`) | **~100% fewer allocations, 2.4x faster than vanilla** |
-
-*Note: 1.1.0 is currently a beta release; results reflect this beta build and may change before the stable 1.1.0 release.*
-
-
-</details>
-
-
+These are isolated microbenchmark results, not guarantees of equivalent improvements in a complete game or server workload. In particular, `readNbt` was not changed in 1.1.0, and the measured `writeBitSet` path reduces allocations but was slower in this benchmark. Results may vary depending on hardware, JVM, and workload.
 
 ## Compatibility
-- Preserves vanilla wire format, validation exceptions, and gameplay behavior.
-- Designed to complement **Krypton**: avoids modifying Netty pipeline handlers, compression, encryption, `VarInts`, or `StringEncoding`.
-- Works on both client and server (`environment: *`).
+
+- Preserves the vanilla packet wire format and intended gameplay behavior.
+- Designed to complement **Krypton** without overlapping its Netty pipeline, compression, encryption, `VarInts`, or `StringEncoding` optimizations.
+- Supports both client and server environments.
 
 ## Supported Versions & Requirements
-- **1.21.x JAR (`Zircon-1.21.x-1.0.0.jar`):** Minecraft `1.21` – `1.21.11`, Fabric Loader `>=0.16.0`, Java `21+`
-- **26.2 JAR (`Zircon-26.2-1.0.0.jar`):** Minecraft `26.2`, Fabric Loader `>=0.20.1`, Java `25+`
 
-
-### Notes
-Zircon is still in its early stages.
+- **Minecraft 1.21.1–1.21.11** — Fabric Loader `>=0.16.0`, Java `21+`  
+  JAR: `Zircon-1.21.x-1.1.0.jar`
+- **Minecraft 26.2** — Fabric Loader `>=0.20.1`, Java `25+`  
+  JAR: `Zircon-26.2-1.1.0.jar`
 
 More optimizations are planned.
+
 Modrinth: https://modrinth.com/mod/zircon-cassablanca00
-Discord: cassablanca0_
+Discord: `cassablanca0_`
