@@ -95,12 +95,11 @@ Results can vary with system load, JVM, and workload. They are not a guarantee o
 - **Machine-readable output:** `jmh-result.text`
 - **Raw JMH output:** `jmh-raw-output.txt`
 - **CPU model:** Not recorded in the benchmark summary or raw benchmark environment details
-
 ## Compatibility
 
-- **Minecraft:** 26.3 or newer (`>=26.3`)
+- **Minecraft:** 26.3 or newer for >=1.2.0(`>=26.3`)
 - **Fabric Loader:** 0.20.1 or newer (`>=0.20.1`)
-- **Java:** Java 25 or newer (`>=25`)
+- **Java:** Java 25 or newer for >=1.21.0(`>=25`)
 - **License:** GPL-3.0-or-later
 
 This is the configuration for the release jar labeled for Minecraft 26.3. Zircon uses unobfuscated Minecraft 26.3 sources and Fabric Loom 1.19.7.
