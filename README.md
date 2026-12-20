@@ -1,7 +1,6 @@
 ![Zircon](https://cdn.modrinth.com/data/xffZgMU2/images/c8e46535607a5f9a565635f8eec3ce87a33565f2.png)
 
-# Zircon 1.2.0
-
+# Zircon
 Zircon is a lightweight Fabric performance and network optimization mod for Minecraft. It replaces selected vanilla packet-encoding and decoding paths with direct Netty `ByteBuf` implementations intended to reduce temporary allocations and repeated buffer-wrapper work.
 
 The mod targets client-side Minecraft network packet processing, while the Fabric metadata declares the mod as usable in the general `*` environment.
