@@ -1,6 +1,5 @@
-![Zircon](https://cdn.modrinth.com/data/xffZgMU2/images/c8e46535607a5f9a565635f8eec3ce87a33565f2.png)
+# Zircon 1.2.0
 
-# Zircon
 Zircon is a lightweight Fabric performance and network optimization mod for Minecraft. It replaces selected vanilla packet-encoding and decoding paths with direct Netty `ByteBuf` implementations intended to reduce temporary allocations and repeated buffer-wrapper work.
 
 The mod targets client-side Minecraft network packet processing, while the Fabric metadata declares the mod as usable in the general `*` environment.
@@ -106,7 +105,14 @@ Results can vary with system load, JVM, and workload. They are not a guarantee o
 
 This is the configuration for the release jar labeled for Minecraft 26.3. Zircon uses unobfuscated Minecraft 26.3 sources and Fabric Loom 1.19.7.
 
-More optimizations are planned.
+## Installation
 
-GitHub: https://github.com/cassablanca0/zircon  
-Discord: `cassablanca0_`
+1. Install a compatible Fabric Loader for Minecraft 26.3 or a later compatible Minecraft release.
+2. Run Minecraft once with Java 25 or a later compatible Java release.
+3. Download the Zircon jar for Minecraft 26.3.
+4. Place the Zircon jar in the Minecraft `mods` folder.
+5. Start the game with the matching Fabric profile.
+
+## License
+
+Zircon is licensed under **GPL-3.0-or-later**. The full license is included in `LICENSE`.

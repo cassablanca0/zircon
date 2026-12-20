@@ -94,6 +94,11 @@ processResources {
 			"java_version": javaVerStr
 		)
 	}
+	filesMatching("zircon.mixins.json") {
+		expand(
+			"compatibility_level": "JAVA_${javaVersion}"
+		)
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -101,6 +106,9 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(javaVersion)
+	}
 	sourceCompatibility = JavaVersion.toVersion(javaVersion)
 	targetCompatibility = JavaVersion.toVersion(javaVersion)
 }

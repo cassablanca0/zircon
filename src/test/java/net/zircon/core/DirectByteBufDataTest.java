@@ -19,38 +19,44 @@ final class DirectByteBufDataTest {
 	void utfAndPrimitivesMatchJdkStreams() throws IOException {
 		String[] samples = {
 			"",
+			"a",
 			"MOTION_BLOCKING",
 			"minecraft:overworld",
+			"a".repeat(32),
+			"a".repeat(128),
 			"null\0byte",
 			"café-naïve-résumé",
 			"日本語テスト",
-			"emoji-\uD83D\uDE80-test"
+			"emoji-\uD83D\uDE80-test",
+			"\u20AC".repeat(400)
 		};
 
-		ByteBuf expectedBuf = Unpooled.buffer();
-		ByteBuf actualBuf = Unpooled.buffer();
-		try {
-			try (DataOutputStream jdkOut = new DataOutputStream(new ByteBufOutputStream(expectedBuf))) {
-				writeSamplePayload(jdkOut, samples);
+		for (boolean direct : new boolean[]{false, true}) {
+			ByteBuf expectedBuf = direct ? Unpooled.directBuffer() : Unpooled.buffer();
+			ByteBuf actualBuf = direct ? Unpooled.directBuffer() : Unpooled.buffer();
+			try {
+				try (DataOutputStream jdkOut = new DataOutputStream(new ByteBufOutputStream(expectedBuf))) {
+					writeSamplePayload(jdkOut, samples);
+				}
+
+				DirectByteBufDataOutput directOut = new DirectByteBufDataOutput();
+				directOut.reset(actualBuf);
+				writeSamplePayload(directOut, samples);
+				directOut.reset(null);
+
+				assertEquals(expectedBuf, actualBuf, "direct=" + direct);
+
+				try (DataInputStream jdkIn = new DataInputStream(new ByteBufInputStream(expectedBuf.duplicate()))) {
+					DirectByteBufDataInput directIn = new DirectByteBufDataInput();
+					directIn.reset(actualBuf);
+					assertSamplePayloadMatches(jdkIn, directIn, samples.length);
+					assertEquals(0, actualBuf.readableBytes(), "direct=" + direct);
+					directIn.reset(null);
+				}
+			} finally {
+				expectedBuf.release();
+				actualBuf.release();
 			}
-
-			DirectByteBufDataOutput directOut = new DirectByteBufDataOutput();
-			directOut.reset(actualBuf);
-			writeSamplePayload(directOut, samples);
-			directOut.reset(null);
-
-			assertEquals(expectedBuf, actualBuf);
-
-			try (DataInputStream jdkIn = new DataInputStream(new ByteBufInputStream(expectedBuf.duplicate()))) {
-				DirectByteBufDataInput directIn = new DirectByteBufDataInput();
-				directIn.reset(actualBuf);
-				assertSamplePayloadMatches(jdkIn, directIn, samples.length);
-				assertEquals(0, actualBuf.readableBytes());
-				directIn.reset(null);
-			}
-		} finally {
-			expectedBuf.release();
-			actualBuf.release();
 		}
 	}
 
@@ -71,6 +77,30 @@ final class DirectByteBufDataTest {
 			// Invalid 4-byte UTF-8 sequence (0xF0 ...) is invalid in Modified UTF-8
 			buf.writeShort(4);
 			buf.writeBytes(new byte[]{(byte) 0xF0, (byte) 0x9F, (byte) 0x9A, (byte) 0x80});
+			assertThrows(UTFDataFormatException.class, in::readUTF);
+
+			// Truncated 2-byte sequence
+			buf.clear();
+			buf.writeShort(1);
+			buf.writeByte(0xC2);
+			assertThrows(UTFDataFormatException.class, in::readUTF);
+
+			// Bad continuation byte in 2-byte sequence
+			buf.clear();
+			buf.writeShort(2);
+			buf.writeBytes(new byte[]{(byte) 0xC2, 0x41});
+			assertThrows(UTFDataFormatException.class, in::readUTF);
+
+			// Truncated 3-byte sequence
+			buf.clear();
+			buf.writeShort(2);
+			buf.writeBytes(new byte[]{(byte) 0xE2, (byte) 0x82});
+			assertThrows(UTFDataFormatException.class, in::readUTF);
+
+			// Bad continuation byte in 3-byte sequence
+			buf.clear();
+			buf.writeShort(3);
+			buf.writeBytes(new byte[]{(byte) 0xE2, (byte) 0x82, 0x41});
 			assertThrows(UTFDataFormatException.class, in::readUTF);
 		} finally {
 			buf.release();
@@ -97,6 +127,12 @@ final class DirectByteBufDataTest {
 				directOut.reset(null);
 
 				assertEquals(expected, actual);
+
+				DirectByteBufDataInput directIn = new DirectByteBufDataInput();
+				directIn.reset(actual);
+				assertEquals(sample, directIn.readUTF());
+				assertEquals(0, actual.readableBytes());
+				directIn.reset(null);
 			} finally {
 				expected.release();
 				actual.release();

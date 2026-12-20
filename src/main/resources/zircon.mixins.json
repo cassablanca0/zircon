@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "net.zircon.mixin",
 	"plugin": "net.zircon.mixin.ZirconMixinPlugin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "${compatibility_level}",
 	"mixins": [
 		"PacketByteBufNbtMixin",
 		"PacketByteBufCodecMixin"

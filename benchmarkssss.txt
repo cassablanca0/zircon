@@ -1,0 +1,46 @@
+<details>
+<summary><b>For Nerds (Zircon 1.2.0 Final Benchmarks)</b></summary>
+
+<br>
+
+Comparison of **Zircon 1.2.0** against Vanilla Minecraft **26.3**, measured with JMH 1.37 and `-prof gc`. Environment: **Oracle JDK 25.0.5.1+4-LTS-20** (Java HotSpot 64-Bit Server VM), Minecraft 26.3 (Mojang mappings, unobfuscated), Gradle daemon and all JMH forked JVMs on JDK 25. Methodology: 3 forks, 3 warmup iterations, 5 measurement iterations, 1 second each, AverageTime mode. Raw JMH log: `jmh-raw-output.txt`; machine-readable summary: `jmh-result.text`.
+
+| Operation | Vanilla 26.3 | Zircon 1.2.0 | Latency impact | Allocation impact |
+|---|---|---|---|---|
+| `writeNbt` (compound + list + long array) | `1152.4 ns/op` (`160,008 B/op`) | `803.5 ns/op` (`~0 B/op`) | **30.3% faster** | ~100% fewer allocations |
+| `readNbt` (compound + list + long array) | `857.0 ns/op` (`4040 B/op`) | `969.9 ns/op` (`4008 B/op`) | **13.2% slower (regression)** | ~0.8% fewer allocations (-32 B/op) |
+| `writeUtf` ASCII (`"minecraft:chest"`) | `30.7 ns/op` (`160,000 B/op`) | `14.2 ns/op` (`~0 B/op`) | **53.9% faster** | ~100% fewer allocations |
+| `writeUtf` Unicode (`"café-日本語-🚀"`) | `48.1 ns/op` (`176,000 B/op`) | `32.4 ns/op` (`~0 B/op`) | **32.7% faster** | ~100% fewer allocations |
+| `readUtf` ASCII | `35.2 ns/op` (`144,000 B/op`) | `21.6 ns/op` (`56,000 B/op`) | **38.7% faster** | 61% fewer allocations |
+| `readUtf` Unicode | `61.8 ns/op` (`328,000 B/op`) | `35.8 ns/op` (`96,000 B/op`) | **42.1% faster** | 70.7% fewer allocations |
+| `writeBitSet` (128-bit dynamic) | `14.8 ns/op` (`32,000 B/op`) | `16.2 ns/op` (`~0 B/op`) | **9.7% slower (regression)** | ~100% fewer allocations |
+| `writeFixedBitSet` (24-bit) | `19.1 ns/op` (`48,000 B/op`) | `7.5 ns/op` (`~0 B/op`) | **60.9% faster** | ~100% fewer allocations |
+| `readFixedBitSet` (24-bit) | `8.0 ns/op` (`72,000 B/op`) | `9.8 ns/op` (`48,000 B/op`) | **23.0% slower (regression)** | 33% fewer allocations |
+| `writeLongArray` (37 longs) | `28.0 ns/op` (`~0 B/op`) | `8.9 ns/op` (`~0 B/op`) | **68.3% faster** | no significant change |
+| `writeFixedSizeLongArray` (37 longs) | `26.6 ns/op` (`~0 B/op`) | `8.7 ns/op` (`~0 B/op`) | **67.2% faster** | no significant change |
+
+Latency reduction is calculated as `(Vanilla ns/op - Zircon ns/op) / Vanilla ns/op * 100`; a negative reduction means Zircon was slower. "~0 B/op" means the GC allocation profiler reported effectively zero bytes per operation.
+
+Zircon 1.2.0 results with JMH 99.9% confidence intervals:
+- `writeNbt`: `803.529 +/- 17.244 ns/op`, `0.006 +/- 0.001 B/op`
+- `readNbt`: `969.921 +/- 40.832 ns/op`, `4008.007 +/- 0.001 B/op`
+- `writeUtf` ASCII: `14.176 +/- 0.196 ns/op`, approximately `0 B/op`
+- `writeUtf` Unicode: `32.351 +/- 4.618 ns/op`, approximately `0 B/op`
+- `readUtf` ASCII: `21.590 +/- 2.068 ns/op`, `56,000 B/op`
+- `readUtf` Unicode: `35.816 +/- 0.331 ns/op`, `96,000 B/op`
+- `writeBitSet`: `16.243 +/- 0.503 ns/op`, approximately `0 B/op`
+- `writeFixedBitSet`: `7.491 +/- 0.218 ns/op`, approximately `0 B/op`
+- `readFixedBitSet`: `9.838 +/- 0.146 ns/op`, `48,000 B/op`
+- `writeLongArray`: `8.870 +/- 0.392 ns/op`, approximately `0 B/op`
+- `writeFixedSizeLongArray`: `8.741 +/- 0.660 ns/op`, approximately `0 B/op`
+
+**Regressions (confidence intervals do not overlap, so they are statistically significant in this run):**
+- `readNbt` is **13.2% slower** than Vanilla (969.9 vs 857.0 ns/op). The direct `DataInput` path avoids stream-wrapper allocations but the per-call decode loop is slower for this payload; allocation drops only ~32 B/op.
+- `writeBitSet` (dynamic) is **9.7% slower** (16.2 vs 14.8 ns/op) despite eliminating the 32 B/op temporary array — same tradeoff observed in 1.1.0.
+- `readFixedBitSet` (<=64 bits) is **23.0% slower** (9.8 vs 8.0 ns/op), though it allocates 33% less (48k vs 72k B/op).
+
+**Improvements:** all write paths are faster and effectively allocation-free; Modified UTF-8 read/write is substantially faster with large allocation reductions; `writeFixedBitSet` and both long-array codecs are ~61-68% faster.
+
+*Results are microbenchmark measurements, not a guarantee of equivalent gains in a full server workload. They can vary with system load, JVM, and workload.*
+
+</details>

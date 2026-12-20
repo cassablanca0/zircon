@@ -84,7 +84,7 @@ final class PacketByteBufCodecUtilTest {
 	@Test
 	void fixedBitSetWritesMatchVanillaAcrossSizesAndPatterns() {
 		Random random = new Random(0x5EED);
-		for (int size = 0; size <= 128; size++) {
+		for (int size = 0; size <= 192; size++) {
 			for (int sample = 0; sample < 8; sample++) {
 				BitSet bitSet = new BitSet(size);
 				for (int bit = 0; bit < size; bit++) {
@@ -100,6 +100,10 @@ final class PacketByteBufCodecUtilTest {
 					expected.writeBytes(Arrays.copyOf(bitSet.toByteArray(), byteCount));
 					PacketByteBufCodecUtil.writeFixedBitSet(actual, bitSet, size);
 					assertEquals(expected, actual, "size=" + size + ", sample=" + sample);
+					if (size <= 64) {
+						assertEquals(bitSet, PacketByteBufCodecUtil.readSmallFixedBitSet(actual, size), "size=" + size + ", sample=" + sample);
+						assertEquals(0, actual.readableBytes(), "size=" + size + ", sample=" + sample);
+					}
 				} finally {
 					expected.release();
 					actual.release();
